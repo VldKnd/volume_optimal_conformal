@@ -32,6 +32,7 @@ DatasetConfig = Annotated[
     | dataset_configs.BananaDatasetConfig
     | dataset_configs.BimodalGaussianDatasetConfig
     | dataset_configs.EllipticalGaussianDatasetConfig
+    | dataset_configs.ExponentialGaussianConvolutionDatasetConfig
     | dataset_configs.GaussianDatasetConfig
     | dataset_configs.SinusoidalTransportDatasetConfig
     | dataset_configs.StarShapedGaussianDatasetConfig

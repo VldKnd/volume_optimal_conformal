@@ -3,6 +3,9 @@ from configs.datasets.synthetic.bimodal_gaussian import BimodalGaussianDatasetCo
 from configs.datasets.synthetic.elliptical_gaussian_dataset import (
     EllipticalGaussianDatasetConfig,
 )
+from configs.datasets.synthetic.exponential_gaussian_convolution import (
+    ExponentialGaussianConvolutionDatasetConfig,
+)
 from configs.datasets.synthetic.gaussian_dataset import GaussianDatasetConfig
 from configs.datasets.synthetic.sinusoidal_transport import (
     SinusoidalTransportDatasetConfig,
@@ -16,6 +19,7 @@ __all__ = [
     "BananaDatasetConfig",
     "BimodalGaussianDatasetConfig",
     "EllipticalGaussianDatasetConfig",
+    "ExponentialGaussianConvolutionDatasetConfig",
     "GaussianDatasetConfig",
     "SinusoidalTransportDatasetConfig",
     "StarShapedGaussianDatasetConfig",

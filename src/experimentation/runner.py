@@ -286,6 +286,8 @@ class ExperimentRunner:
             self.dataset = datasets.BimodalGaussianDataset(dataset_config)
         elif dataset_config.type == "elliptical_gaussian_dataset":
             self.dataset = datasets.EllipticalGaussianDataset(dataset_config)
+        elif dataset_config.type == "exponential_gaussian_convolution":
+            self.dataset = datasets.ExponentialGaussianConvolutionDataset(dataset_config)
         elif dataset_config.type == "gaussian_dataset":
             self.dataset = datasets.GaussianDatasetTarget(dataset_config)
         elif dataset_config.type == "student_t_dataset":
