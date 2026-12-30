@@ -8,9 +8,14 @@ itself and is skipped when no checkout is found next to this repository or
 under ``RESEARCH_CHECKOUT``.
 """
 
+import contextlib
+import csv
+import importlib.util
+import io
 import math
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -510,6 +515,172 @@ class CriterionTest(unittest.TestCase):
         )
         with self.assertRaises(SystemExit):
             check_levels(8, args)
+
+
+def _real_data_ready() -> bool:
+    """The real-data code of the checkout needs Python 3.11 and pandas."""
+    if sys.version_info < (3, 11):
+        return False
+    transfer = CHECKOUT / "research" / "python" / "transfer"
+    if not (transfer / "real_repeated.py").is_file():
+        return False
+    return importlib.util.find_spec("pandas") is not None
+
+
+@unittest.skipUnless(
+    _real_data_ready(),
+    f"no real-data code of the Overleaf repository at {CHECKOUT}, or no pandas"
+)
+class RealDataTest(unittest.TestCase):
+    """``real.py`` on a stand-in task with the layout of ``prepare``.
+
+    No UCI archive is read. The transport, the scores, the cutoffs and the
+    volumes go through the code of the checkout and through ``real.py``.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import real
+        cls.real = real
+        cls.rr = rr = real.original(CHECKOUT)
+        rng = np.random.default_rng(5)
+
+        def draw(n):
+            z = rng.normal(size=(n, 3))
+            y = z.copy()
+            y[:, 1] += 0.8 * (z[:, 0]**2 - 1)
+            y[:, 2] *= np.exp(0.5 * np.tanh(z[:, 0]))
+            return y
+
+        train = draw(6000)
+        sd = train.std(0)
+        observations = draw(max(rr.SIZES) + rr.NTEST) / sd
+        cls.data = (
+            np.ascontiguousarray(train / sd), np.ascontiguousarray(observations),
+            np.arange(rr.NTEST) // 8, [6000, max(rr.SIZES), rr.NTEST], sd,
+            np.ones(len(observations))
+        )
+        cls.args = real.build_parser().parse_args([
+            "--epochs", "1", "--steps-per-epoch", "4", "--checkout", str(CHECKOUT)
+        ])
+        cls.fit = real.Fit(rr, "roads", 7511, cls.data, cls.args)
+
+    def test_law_is_the_fitted_transport(self):
+        fit, z = self.fit, sample(200, 3, seed=20)
+        difference = fit.law.log_cost(z) - fit.model.torch_log_cost(z)
+        self.assertLess(float(difference.abs().max()), 1e-12)
+        round_trip = fit.law.encode(fit.law.decode(z)) - z
+        self.assertLess(float(round_trip.abs().max()), 1e-9)
+        decoded = fit.law.decode(z).numpy() - fit.model.decode(z.numpy())
+        self.assertLess(float(np.abs(decoded).max()), 1e-12)
+
+    def test_cutoff_is_the_stated_order_statistic(self):
+        scores = np.concatenate([
+            np.random.default_rng(0).permutation(8000) / 8000 + 5e-5,
+            np.full(self.rr.NTEST, 0.5)
+        ])
+        cuts = self.real.calibrate(scores, (4000, 8000), self.rr.NTEST, 0.95)
+        for n in (4000, 8000):
+            expected = np.sort(scores[:n])[math.ceil((n + 1) * 0.95) - 1]
+            self.assertEqual(cuts[n][0], expected)
+            self.assertTrue(cuts[n][1].all())
+
+    def test_integration_points_and_ball_volume(self):
+        real = self.real
+        for points in (real.coarse_points(6), real.sobol_points(6, 0, 10)):
+            self.assertLessEqual(float(np.linalg.norm(points, axis=1).max()), 1.0)
+
+        class Identity:  # the Gaussian itself: c(z) = exp(const + |z|^2 / 2)
+            d, const = 6, 3 * LOG_2PI
+
+            @staticmethod
+            def log_cost(z):
+                return 3 * LOG_2PI + 0.5 * np.square(z).sum(1)
+
+        for power in (0, 10):
+            volume, error, _ = real.integrate(Identity, None, {8000: 0.95}, power)[8000]
+            squared_radius = 2 * gammaincinv(3, 0.95)
+            expected = math.pi**3 * squared_radius**3 / math.gamma(4)
+            self.assertAlmostEqual(volume / expected, 1.0, places=10)
+            self.assertLess(error / volume, 1e-10)
+
+    def test_untrained_flow_gives_the_ball(self):
+        real, fit = self.real, self.fit
+        settings = real.training_settings("all", "mean", 0.95, self.args)
+        import run
+        predictor = run.build("roads", 3, 0, settings, law=fit.law)
+        push, pull = real.flow_maps(predictor, 20)
+        scores = real.gaussian_rank(pull(fit.latent))
+        difference = scores - real.gaussian_rank(fit.latent)
+        self.assertLess(float(np.abs(difference).max()), 1e-12)
+        measured = fit.measure("identity", scores, push)
+        for n in self.rr.SIZES:
+            self.assertAlmostEqual(
+                measured[n]["cutoff"], fit.ball[n]["cutoff"], places=12
+            )
+            self.assertAlmostEqual(
+                measured[n]["volume"] / fit.ball[n]["volume"], 1.0, places=10
+            )
+
+    def test_schemes(self):
+        settings = self.real.training_settings
+        args = self.real.build_parser().parse_args(["--checkout", str(CHECKOUT)])
+        only = settings("only", "mean", 0.95, args)
+        band = settings("band", "logvolume", 0.95, args)
+        every = settings("all", "mean", 0.95, args)
+        self.assertEqual(
+            (only.levels, only.batch_size, only.mc_samples), ([0.95], 1, 480)
+        )
+        self.assertEqual((band.levels, band.mass_range), (None, [0.93, 0.97]))
+        self.assertEqual(
+            (band.batch_size, band.mc_samples, band.conditions), (6, 80, 600)
+        )
+        self.assertEqual((every.mass_range, every.criterion), ([0.0, 1.0], "mean"))
+        self.assertEqual(band.criterion, "logvolume")
+
+    def test_short_fits_and_rows(self):
+        cases = (("all", "mean"), ("band", "mean"), ("only", "logvolume"))
+        for scheme, criterion in cases:
+            rows = self.fit.flow(scheme, criterion, 0)
+            self.assertEqual(
+                [(row["method"], row["n_cal"]) for row in rows],
+                [("ball", 4000), ("ball", 8000), (f"{scheme}_{criterion}", 4000),
+                 (f"{scheme}_{criterion}", 8000)]
+            )
+            for row in rows[2:]:
+                self.assertTrue(0.9 < row["coverage"] < 1.0)
+                self.assertTrue(math.isfinite(row["volume"]) and row["volume"] > 0)
+                self.assertLess(row["rk4_drift"], 1e-6)
+                self.assertAlmostEqual(
+                    row["saving_pct"], 100 * (1 - row["volume_over_ball"]), places=9
+                )
+
+    def test_ball_reproduces_the_original_pipeline(self):
+        # fit_once of the checkout on the same stand-in, written to a scratch
+        # folder; Fit then checks its ball against these rows (check_archive).
+        real, rr = self.real, self.rr
+        saved_out, saved_archived = rr.OUT, real.archived
+        with tempfile.TemporaryDirectory() as folder:
+            rr.OUT = Path(folder)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rr.fit_once("roads", 7511, self.data)
+                path = Path(folder) / "fits" / "roads_7511.csv"
+                with path.open(newline="") as handle:
+                    rows = {(int(r["n_cal"]), r["method"]): r
+                            for r in csv.DictReader(handle)}
+                real.archived = lambda *_: rows
+                fit = real.Fit(rr, "roads", 7511, self.data, self.args)
+            finally:
+                rr.OUT, real.archived = saved_out, saved_archived
+        self.assertTrue(fit.in_archive)
+        for n in rr.SIZES:
+            old = rows[n, "ball"]
+            self.assertEqual(fit.ball[n]["cutoff"], float(old["cutoff"]))
+            self.assertEqual(float(fit.ball[n]["hit"].mean()), float(old["coverage"]))
+            self.assertAlmostEqual(
+                fit.ball[n]["coarse"] / float(old["volume"]), 1.0, places=10
+            )
 
 
 @unittest.skipUnless(

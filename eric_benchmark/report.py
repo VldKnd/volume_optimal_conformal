@@ -3,8 +3,8 @@
     PYTHONPATH=src python eric_benchmark/report.py
     PYTHONPATH=src python eric_benchmark/report.py --write
 
-One line per law, dimension, setting and cutoff. ``nominal`` is the region of
-Gaussian mass 95%; the other cutoffs average over the conformal threshold from
+One line per law, dimension, setting and cutoff. ``without conformal`` is the
+region of Gaussian mass 95%; the other cutoffs average over the conformal threshold from
 that many calibration points. Volumes are divided by the minimum volume for
 the same cutoff, so 1 is optimal. ``recovered`` is the share of the gap between
 the ball and the minimum that is closed, in percent: 0 is the ball and a
@@ -28,7 +28,7 @@ from references import published_methods
 
 HERE = Path(__file__).resolve().parent
 OTHER_COLUMNS = (
-    ("shared", "their flow, fixed"), ("nested", "their flow, variable"),
+    ("shared", "flow, fixed"), ("nested", "flow, variable"),
     ("80", "80 shells"), ("320", "320 shells")
 )
 
@@ -56,7 +56,8 @@ def spread(rows, field: str, error_field: str) -> float:
 def table(groups, mass: float) -> list[str]:
     header = [
         "law", "d", "setting", "cutoff", "seeds", "coverage %", "ball / min",
-        "ours / min", "ball / ours", "recovered %", "inverse check"
+        "Vladimir's implementation / min", "ball / Vladimir's implementation",
+        "recovered %", "inverse check"
     ] + [label for _, label in OTHER_COLUMNS]
     lines = [
         "| " + " | ".join(header) + " |",
@@ -71,7 +72,7 @@ def table(groups, mass: float) -> list[str]:
             law,
             str(d),
             tag,
-            "nominal" if n_cal == 0 else f"n = {n_cal:,}",
+            "without conformal" if n_cal == 0 else f"n = {n_cal:,}",
             str(len(rows)),
             f"{100 * mean(rows, 'coverage'):.2f} "
             f"({100 * mean(rows, 'target_coverage'):.2f})",

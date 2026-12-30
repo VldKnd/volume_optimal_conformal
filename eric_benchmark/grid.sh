@@ -16,6 +16,8 @@
 #   only95    0.95                                     1 x POINTS
 #   levels3   0.5, 0.8, 0.95 (those of NeuralFlow.fit) 3 x POINTS/3
 #   all       6 draws, uniform on (0, 1)               6 x POINTS/6
+#   band      6 draws, uniform on TARGET +- BAND       6 x POINTS/6
+#             (default 0.95 +- 0.02; not in the default SCHEMES)
 #
 #   criterion mean       mean of log |det D(T o S)|, the loss of this repository
 #             logvolume  log of the estimated volume, one estimate per group
@@ -32,6 +34,8 @@ LAWS=${LAWS:-"clusters dense"}
 SEEDS=${SEEDS:-"0 1 2 3"}
 SCHEMES=${SCHEMES:-"only95 levels3 all"}
 CRITERIA=${CRITERIA:-"mean logvolume"}
+TARGET=${TARGET:-0.95}                # centre of the band scheme
+BAND=${BAND:-0.02}                    # its half-width
 POINTS=${POINTS:-480}
 STEPS_PER_EPOCH=${STEPS_PER_EPOCH:-100}
 EPOCHS=${EPOCHS:-10}
@@ -48,7 +52,9 @@ if [ -z "${PYTHON:-}" ]; then
 fi
 
 export PYTHONPATH=src OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-export PYTHON OUT POINTS STEPS_PER_EPOCH EPOCHS EXTRA
+BAND_LOW=$(awk -v t="$TARGET" -v b="$BAND" 'BEGIN {printf "%g", t - b}')
+BAND_HIGH=$(awk -v t="$TARGET" -v b="$BAND" 'BEGIN {printf "%g", t + b}')
+export PYTHON OUT POINTS STEPS_PER_EPOCH EPOCHS EXTRA BAND_LOW BAND_HIGH
 
 stamp() { date "+%Y-%m-%d %H:%M:%S"; }
 
@@ -77,6 +83,7 @@ run_fit() {
         only95) groups=1; levels="--levels 0.95" ;;
         levels3) groups=3; levels="--levels 0.5 0.8 0.95" ;;
         all) groups=6; levels="--mass-range 0 1" ;;
+        band) groups=6; levels="--mass-range $BAND_LOW $BAND_HIGH" ;;
         *) echo "Unknown scheme $scheme"; return 0 ;;
     esac
     # shellcheck disable=SC2086
@@ -150,6 +157,7 @@ print('packages      torch', torch.__version__, 'numpy', numpy.__version__, 'sci
     echo "dimensions    $DIMS"
     echo "seeds         $SEEDS"
     echo "schemes       $SCHEMES"
+    echo "band          $BAND_LOW to $BAND_HIGH"
     echo "criteria      $CRITERIA"
     echo "budget        $EPOCHS epochs x $STEPS_PER_EPOCH steps x $POINTS points"
     echo "extra         ${EXTRA:-none}"

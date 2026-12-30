@@ -159,10 +159,14 @@ def batch_size(d: int, args: argparse.Namespace) -> int:
     return args.batch_size or max(1, 1024 // d)
 
 
-def build(law_name: str, d: int, seed: int, args: argparse.Namespace):
-    """Return the untrained predictor: the fixed law and an identity flow."""
+def build(law_name: str, d: int, seed: int, args: argparse.Namespace, law=None):
+    """Return the untrained predictor: the fixed law and an identity flow.
+
+    ``law`` replaces ``make_law(law_name, d)``, for a transport that is not
+    one of the five laws (see ``real.py``).
+    """
     torch.manual_seed(seed)
-    transport = FixedTransport(make_law(law_name, d))
+    transport = FixedTransport(law if law is not None else make_law(law_name, d))
     return RearrangedTransportPredictor(
         RearrangedTransportPredictorConfig(
             x_dim=1,
@@ -193,10 +197,10 @@ def check_levels(d: int, args: argparse.Namespace) -> None:
         )
 
 
-def train(law_name: str, d: int, seed: int, args: argparse.Namespace):
+def train(law_name: str, d: int, seed: int, args: argparse.Namespace, law=None):
     """Return the trained predictor, its training time and its epoch losses."""
     check_levels(d, args)
-    predictor = build(law_name, d, seed, args)
+    predictor = build(law_name, d, seed, args, law=law)
     trainer = CriterionTrainer(
         RearrangedTransportTrainerConfig(
             epochs=args.epochs,

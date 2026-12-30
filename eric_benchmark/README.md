@@ -23,8 +23,12 @@ levels and training criteria described below.
 | `criteria.py` | `CriterionTrainer`: the trainer of the repository with a choice of criterion and of fixed training levels. |
 | `run.py` | Trains one rearrangement per law, dimension and seed, and appends one row per cutoff. |
 | `grid.sh` | Runs the comparison below in parallel and writes the table. |
+| `remaining.sh` | Runs what is left after the first comparison, on the five laws and on the real data (see "Remaining fits and real data"). |
+| `real.py` | Trains the rearrangement on the real-data transports of the Overleaf code and measures it with its protocol. |
+| `real_baselines.py` | Runs the methods of the Overleaf code on the transports fitted on this machine. |
+| `real_summary.py` | Prints the real-data rows next to the methods of the Overleaf code. |
 | `report.py` | Prints the rows next to the methods of the Overleaf code. |
-| `test_benchmark.py` | 33 unit tests of the laws, the draws, the stored volumes, the estimators and the criteria. |
+| `test_benchmark.py` | 40 unit tests of the laws, the draws, the stored volumes, the estimators, the criteria and the real-data runner. |
 
 ## The laws
 
@@ -68,6 +72,7 @@ changes two things.
 | Levels | `only95` | every point of a step is drawn in the ball of mass 0.95 |
 | | `levels3` | a third of the points at each of 0.5, 0.8 and 0.95, the levels of `NeuralFlow.fit` in `research/python/transfer/suite.py` |
 | | `all` | six masses per step, uniform on (0, 1), a sixth of the points each |
+| | `band` | six masses per step, uniform on 0.95 ± 0.02 (`TARGET`, `BAND`), a sixth of the points each. Not in the default `SCHEMES`. |
 | Criterion | `mean` | mean of `log \|det D(T o S)(u)\|`, the loss of this repository. It equals the mean of the log costs `log c_T(S u)` up to a term that does not depend on `S`. |
 | | `logvolume` | `log m + log mean exp(log c_T(S u))` over the points of a level, averaged over the levels of the step. This is the objective `"log"` of `research/python/flow.py`. |
 
@@ -104,6 +109,77 @@ coverage; `target_coverage` is its nominal value), `ours_over_min` is `V / V*`,
 `ball_over_ours` and `recovered_pct` are the gain over the ball, and `n_cal` is
 0 for the nominal cutoff and the calibration size otherwise.
 
+## Remaining fits and real data
+
+`remaining.sh` runs what is left after the first comparison (89 of its 96 fits
+were finished on the server). It compares three versions of the flow, all with
+the criterion `mean` and the budget of `grid.sh` (1,000 steps of 480 points):
+trained on all levels, on the band 0.95 ± 0.02, and at 0.95 only.
+
+```bash
+bash eric_benchmark/remaining.sh plan                            # what would run
+nohup bash eric_benchmark/remaining.sh > remaining.log 2>&1 &    # start
+bash eric_benchmark/remaining.sh status                          # tables so far
+```
+
+| Stage | Fits | What |
+|---|---:|---|
+| `finish` | 7 | the missing fits of the first comparison |
+| `band` | 16 | `clusters` and `dense`, dimensions 8 and 16, four seeds, scheme `band` |
+| `laws` | 72 | `rings`, `tail` and `shear`, dimensions 8 and 16, four seeds, schemes `only95`, `band`, `all` |
+| `real` | 63 | seven real-data settings, three transports each, schemes `all`, `band`, `only` |
+| `baselines` | | not run by default: the nine methods of the Overleaf code on the transports of this machine |
+| `high` | 120 | not run by default: the five laws in dimensions 32 and 64 |
+
+`STAGES` selects the stages, and every stage skips the fits that are finished.
+The synthetic stages write to `results/comparison/` like `grid.sh`, the real
+stage to `results/real/` (`runs/`, `flows/`, `logs/`, `runs.csv`, `summary.md`).
+The head of the script lists the other settings.
+
+### Real data
+
+The real stage keeps the transports, the observations and the protocol of
+`research/python/transfer/real_repeated.py`, which it imports from a checkout
+of the Overleaf repository (`RESEARCH_CHECKOUT`, by default the folder
+`2026_volume_optimal_conformal` next to this repository).
+
+- **Transport.** A least-squares mean, residuals standardized coordinate by
+  coordinate, then a six-layer RealNVP fitted by `FrozenTransport` with the
+  seeds 7511, 13627 and 24943. The weights are not distributed, so each
+  transport is fitted again with that code. `real.py` compares its fingerprint
+  with the archived one. When they agree, it also checks that its ball has the
+  archived cutoff, coverage and volume.
+- **Data.** Training a flow needs the transport only. The observations are
+  needed to fit the transport and for the calibration and test scores. The five
+  UCI archives are downloaded by the loaders of the Overleaf code into
+  `output/uci/` of the checkout. They refuse an archive whose SHA-256 is not
+  the expected one. Before any fit, `real.py --prepare-only` loads every task
+  and compares its row counts with the archived results.
+- **Score.** A response `y` gets `G(|S^{-1} T^{-1} y|)`, the Gaussian mass of
+  the ball through its latent point after the inverse flow.
+- **Evaluation.** The cutoff is the `ceil((n + 1) 0.95)`-th smallest of the
+  first 4,000 or 8,000 calibration scores, coverage is counted on the 4,096
+  test rows, and the volume at that cutoff is integrated with the points of
+  `real_repeated.py` and, from dimension 6, of `real_integration.py`.
+
+`results/real/summary.md` gives, per task and scheme, the saving in mean volume
+against the calibrated ball, its range over the three transports and the test
+coverage, next to the two flows and the two shell maps of the Overleaf code.
+Those columns come from its archive. If the log says that the transports
+fitted here do not have the archived fingerprint, run
+
+```bash
+STAGES=baselines bash eric_benchmark/remaining.sh
+```
+
+to measure its methods on the same transports as the flow.
+
+Not checked here: the download and the loaders. The UCI host could not be
+reached from the machine where this was written, so the real stage was tested
+on a stand-in task through the whole chain, including `fit_once` of the
+Overleaf code. That code needs Python 3.11 or later and pandas; its pinned
+versions are in `research/requirements.txt` of the checkout.
+
 ## First results: all levels pooled, one seed
 
 Run on 30 December 2026 with the defaults of `run.py`, which are the settings
@@ -120,21 +196,27 @@ PYTHONPATH=src python eric_benchmark/run.py --dims 8 16 \
 
 `results/rearrangement.csv` has every row, `results/summary.md` the full table
 and `results/flows/` the ten trained flows. Volumes are divided by the minimum,
-so 1 is optimal. The columns of the Overleaf code are means of four seeds after
+so 1 is optimal. Vladimir's implementation is without conformal calibration:
+the region is the image of the ball of Gaussian mass exactly 0.95. The flow
+and shell columns are those of the Overleaf code: means of four seeds after
 calibration with 64,000 points.
 
-| Law | d | Ball | Ours, nominal | Ours, n = 64,000 | Recovered %, nominal | Their flows, fixed / variable | 320 shells |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `dense` | 8 | 3.78 | 1.76 ± 0.02 | 1.82 ± 0.03 | 72.5 ± 0.9 | 2.35 / 2.38 | 1.06 |
-| `clusters` | 8 | 2.22 | 2.19 ± 0.04 | 2.25 ± 0.05 | 2.8 ± 3.4 | 2.45 / 2.56 | 1.02 |
-| `rings` | 8 | 1.35 | 1.48 ± 0.02 | 1.45 ± 0.02 | -37.7 ± 5.4 | 1.36 / 1.36 | 1.00 |
-| `tail` | 8 | 1.43 | 1.11 ± 0.01 | 1.11 ± 0.01 | 73.9 ± 1.4 | 1.36 / 1.36 | 1.01 |
-| `shear` | 8 | 1.00 | 1.000 | 1.000 | n/a | 1.02 / 1.01 | 1.00 |
-| `dense` | 16 | 3.78 | 1.87 ± 0.03 | 1.86 ± 0.03 | 68.9 ± 1.0 | 2.63 / 2.70 | 1.07 |
-| `clusters` | 16 | 3.48 | 7.0 ± 0.9 | 6.9 ± 0.6 | -143 ± 37 | 3.58 / 3.47 | 1.04 |
-| `rings` | 16 | 1.41 | 2.24 ± 0.09 | 2.40 ± 0.18 | -199 ± 21 | 1.42 / 1.42 | 1.00 |
-| `tail` | 16 | 1.50 | 1.19 ± 0.01 | 1.19 ± 0.01 | 62.2 ± 1.2 | 1.50 / 1.48 | 1.02 |
-| `shear` | 16 | 1.00 | 1.000 | 1.000 | n/a | 1.01 / 1.00 | 1.00 |
+All coverage levels are optimised at the same time, by one map: every training
+step mixes levels drawn uniformly on `(0, 1)`, and 95% has no special weight.
+Only the evaluation is at 95%.
+
+| Law | d | Ball | Vladimir's implementation, without conformal | Recovered %, without conformal | Flow, fixed / variable | 320 shells |
+|---|---:|---:|---:|---:|---:|---:|
+| `dense` | 8 | 3.78 | 1.76 ± 0.02 | 72.5 ± 0.9 | 2.35 / 2.38 | 1.06 |
+| `clusters` | 8 | 2.22 | 2.19 ± 0.04 | 2.8 ± 3.4 | 2.45 / 2.56 | 1.02 |
+| `rings` | 8 | 1.35 | 1.48 ± 0.02 | -37.7 ± 5.4 | 1.36 / 1.36 | 1.00 |
+| `tail` | 8 | 1.43 | 1.11 ± 0.01 | 73.9 ± 1.4 | 1.36 / 1.36 | 1.01 |
+| `shear` | 8 | 1.00 | 1.000 | n/a | 1.02 / 1.01 | 1.00 |
+| `dense` | 16 | 3.78 | 1.87 ± 0.03 | 68.9 ± 1.0 | 2.63 / 2.70 | 1.07 |
+| `clusters` | 16 | 3.48 | 7.0 ± 0.9 | -143 ± 37 | 3.58 / 3.47 | 1.04 |
+| `rings` | 16 | 1.41 | 2.24 ± 0.09 | -199 ± 21 | 1.42 / 1.42 | 1.00 |
+| `tail` | 16 | 1.50 | 1.19 ± 0.01 | 62.2 ± 1.2 | 1.50 / 1.48 | 1.02 |
+| `shear` | 16 | 1.00 | 1.000 | n/a | 1.01 / 1.00 | 1.00 |
 
 The error is one Monte Carlo standard error of the evaluation at the fixed
 fit. It is not a spread over seeds.
@@ -151,16 +233,17 @@ fit. It is not a spread over seeds.
 - **`shear`.** The flow stays at the ball, which is optimal.
 - **Coverage.** Between 94.91 and 95.10% in the ten fits, with a standard
   error of 0.10.
-- **Calibration.** The calibrated ratios agree with the nominal ones within
-  two standard errors. The two use separate evaluation points.
+- **Calibration.** The ratios after conformal calibration agree with those
+  without it within two standard errors. The two use separate evaluation
+  points.
 
 Limits of these runs:
 
 - One seed, and one training setting. Training at 95% only and the
   `logvolume` criterion are the subject of the comparison above.
 - 100,000 forward and 50,000 inverse points per cutoff. When the fit is poor
-  the volume is dominated by rare points: at the nominal cutoff the forward
-  effective sample size is 59 for `clusters` and 978 for `rings` in dimension
+  the volume is dominated by rare points: without conformal calibration the
+  forward effective sample size is 59 for `clusters` and 978 for `rings` in dimension
   16, and above 4,900 elsewhere. On `clusters` in dimension 16 the inverse estimate of the first
   evaluation, 1.40 ± 0.09 ball volumes, was too low for this reason.
 - Dimension 16 uses half the points per step of dimension 8 and twice the steps.
