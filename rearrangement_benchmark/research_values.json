@@ -1,0 +1,1225 @@
+{
+ "log_cost": [
+  {
+   "potential": "exponentials:sigma=0.25",
+   "d": 3,
+   "z": [
+    [
+     -4.162084,
+     -0.488108,
+     -0.439773
+    ],
+    [
+     0.732039,
+     -0.412504,
+     2.411882
+    ],
+    [
+     0.318997,
+     0.517274,
+     -0.503262
+    ],
+    [
+     0.554898,
+     -1.412779,
+     -0.393758
+    ],
+    [
+     0.669156,
+     -1.158102,
+     -2.201801
+    ],
+    [
+     -0.188051,
+     1.872096,
+     1.991143
+    ]
+   ],
+   "log_cost": [
+    9.23152166551362,
+    6.773764620249038,
+    2.6352347402848255,
+    2.655352047089006,
+    4.271205444968016,
+    7.820319224576729
+   ]
+  },
+  {
+   "potential": "exponentials:sigma=0.5",
+   "d": 3,
+   "z": [
+    [
+     -1.66574,
+     0.495082,
+     -0.230336
+    ],
+    [
+     -0.332633,
+     1.91258,
+     -0.099645
+    ],
+    [
+     0.017756,
+     1.616179,
+     -0.428151
+    ],
+    [
+     0.019033,
+     0.664988,
+     0.942826
+    ],
+    [
+     0.257935,
+     -0.771117,
+     -0.689869
+    ],
+    [
+     -2.076448,
+     -2.007445,
+     0.066747
+    ]
+   ],
+   "log_cost": [
+    3.751860062139049,
+    5.101530657729867,
+    4.509881369038041,
+    3.9588862115364387,
+    2.6609917689092306,
+    5.803898087699993
+   ]
+  },
+  {
+   "potential": "exponentials:sigma=1",
+   "d": 3,
+   "z": [
+    [
+     0.375944,
+     -0.317377,
+     0.713751
+    ],
+    [
+     -0.244265,
+     0.03665,
+     0.808374
+    ],
+    [
+     0.326865,
+     0.258554,
+     1.5376
+    ],
+    [
+     1.183169,
+     -0.835775,
+     -0.280749
+    ],
+    [
+     -1.250595,
+     1.130369,
+     0.983525
+    ],
+    [
+     0.045158,
+     0.288148,
+     1.705283
+    ]
+   ],
+   "log_cost": [
+    4.0699685794434455,
+    4.02438170397942,
+    5.324358863683015,
+    4.771742197844097,
+    5.809946779020132,
+    5.571840143192471
+   ]
+  },
+  {
+   "potential": "funnel:b=0.2",
+   "d": 5,
+   "z": [
+    [
+     1.906166,
+     -1.172584,
+     0.603295,
+     -1.600152,
+     0.792481
+    ],
+    [
+     -1.58234,
+     -0.781365,
+     -0.144472,
+     -1.722244,
+     -1.799077
+    ],
+    [
+     2.399151,
+     1.978246,
+     0.012874,
+     -0.852195,
+     -0.381332
+    ],
+    [
+     -0.484678,
+     -1.008497,
+     0.058858,
+     -1.88648,
+     -0.621122
+    ],
+    [
+     1.52054,
+     0.928154,
+     -1.176479,
+     -1.316717,
+     0.069415
+    ],
+    [
+     -0.396106,
+     -0.908508,
+     -1.289539,
+     -0.609571,
+     -0.619655
+    ]
+   ],
+   "log_cost": [
+    9.64055218458523,
+    8.528522300582646,
+    10.652209993460762,
+    6.834728157979365,
+    8.46981437839326,
+    5.993776270583219
+   ]
+  },
+  {
+   "potential": "centre:a=2.5",
+   "d": 4,
+   "z": [
+    [
+     -0.018865,
+     -1.510801,
+     -0.097937,
+     0.94653
+    ],
+    [
+     0.392962,
+     -1.560721,
+     0.492361,
+     0.440767
+    ],
+    [
+     -2.615928,
+     1.251481,
+     -1.028682,
+     -0.377329
+    ],
+    [
+     0.036756,
+     -0.864165,
+     -1.349353,
+     0.175243
+    ],
+    [
+     -1.268595,
+     -1.439319,
+     0.968982,
+     -0.84032
+    ],
+    [
+     -1.089001,
+     0.280526,
+     -1.688739,
+     -0.178035
+    ]
+   ],
+   "log_cost": [
+    1.5938425326394379,
+    1.6650652252300362,
+    3.4815783660671693,
+    1.886206660700755,
+    1.5132349265012506,
+    1.3546629915595423
+   ]
+  },
+  {
+   "potential": "grid:p=2,L=8",
+   "d": 3,
+   "z": [
+    [
+     1.169778,
+     0.664672,
+     0.554193
+    ],
+    [
+     -1.578231,
+     2.667936,
+     0.189668
+    ],
+    [
+     1.089863,
+     -0.965803,
+     -0.207874
+    ],
+    [
+     -1.502651,
+     -1.481753,
+     1.377432
+    ],
+    [
+     0.02336,
+     1.6012,
+     0.59097
+    ],
+    [
+     -0.758489,
+     1.68543,
+     -0.147236
+    ]
+   ],
+   "log_cost": [
+    5.6475685593869125,
+    7.6280890245500785,
+    5.456625230398436,
+    6.075112204774547,
+    5.585499534013955,
+    6.870798059300861
+   ]
+  },
+  {
+   "potential": "grid:p=4,L=16",
+   "d": 5,
+   "z": [
+    [
+     -0.190952,
+     0.567067,
+     0.572938,
+     -0.498274,
+     -0.258768
+    ],
+    [
+     1.818611,
+     0.231469,
+     -1.412367,
+     -1.499439,
+     0.059286
+    ],
+    [
+     -0.09432,
+     -1.23352,
+     -1.16369,
+     0.003158,
+     -2.83781
+    ],
+    [
+     -1.793043,
+     -0.723222,
+     -1.528716,
+     -0.827101,
+     -0.293189
+    ],
+    [
+     2.347561,
+     -2.348811,
+     1.090906,
+     0.121704,
+     -0.886413
+    ],
+    [
+     1.692976,
+     0.648496,
+     -1.050349,
+     -0.291878,
+     -0.7594
+    ]
+   ],
+   "log_cost": [
+    11.974017522584983,
+    10.14505025451027,
+    13.097408013838114,
+    13.5335356044842,
+    12.649428855505192,
+    10.649944454810335
+   ]
+  },
+  {
+   "potential": "gaussian",
+   "d": 3,
+   "z": [
+    [
+     -1.052687,
+     -0.072816,
+     -1.880714
+    ],
+    [
+     -1.591833,
+     -0.472075,
+     0.944174
+    ],
+    [
+     4.227624,
+     -0.752818,
+     0.206466
+    ],
+    [
+     2.494453,
+     -0.254692,
+     1.403524
+    ],
+    [
+     -0.278647,
+     1.453605,
+     -0.221935
+    ],
+    [
+     1.749654,
+     -0.575165,
+     3.561169
+    ]
+   ],
+   "log_cost": [
+    5.082084219424518,
+    4.580941423509018,
+    11.997899517442017,
+    6.885337300938518,
+    3.876748995043518,
+    10.79382987136502
+   ]
+  },
+  {
+   "potential": "lognormal",
+   "d": 4,
+   "z": [
+    [
+     -0.672906,
+     -0.103362,
+     0.195295,
+     -0.445169
+    ],
+    [
+     1.320978,
+     1.366104,
+     -0.249539,
+     0.555017
+    ],
+    [
+     -0.402498,
+     -1.296043,
+     -1.272148,
+     0.948905
+    ],
+    [
+     -0.316529,
+     0.975376,
+     -0.34726,
+     0.633515
+    ],
+    [
+     -1.908813,
+     -0.481776,
+     0.141373,
+     1.001243
+    ],
+    [
+     0.027447,
+     1.430723,
+     -0.22947,
+     0.495944
+    ]
+   ],
+   "log_cost": [
+    1.9137686867714745,
+    6.396287539861415,
+    3.040099260595337,
+    3.7444876608327693,
+    3.8560841273225805,
+    4.682136525518493
+   ]
+  },
+  {
+   "potential": "curved",
+   "d": 5,
+   "z": [
+    [
+     1.201243,
+     -2.575706,
+     -0.221235,
+     0.85104,
+     -1.399113
+    ],
+    [
+     0.513369,
+     -2.319962,
+     0.120729,
+     -0.644571,
+     -0.466939
+    ],
+    [
+     1.916125,
+     -0.781668,
+     1.727043,
+     -0.663146,
+     1.001772
+    ],
+    [
+     0.489609,
+     1.355518,
+     -0.533721,
+     -0.560283,
+     2.016225
+    ],
+    [
+     -0.368458,
+     0.952869,
+     -0.189033,
+     2.407301,
+     -0.890059
+    ],
+    [
+     -0.457174,
+     -1.11324,
+     -1.747323,
+     -0.630164,
+     1.317508
+    ]
+   ],
+   "log_cost": [
+    10.390916757231478,
+    8.118817524194885,
+    10.155755678090303,
+    7.943397416395268,
+    8.084764013982296,
+    7.04075449314997
+   ]
+  },
+  {
+   "potential": "linear",
+   "d": 4,
+   "z": [
+    [
+     -0.701846,
+     2.19907,
+     0.934039,
+     -0.522163
+    ],
+    [
+     -1.543794,
+     1.118258,
+     -1.400972,
+     -1.445378
+    ],
+    [
+     0.846927,
+     0.875379,
+     1.975845,
+     -1.304956
+    ],
+    [
+     -0.687326,
+     -0.165607,
+     -0.853066,
+     0.068507
+    ],
+    [
+     -0.971916,
+     0.450484,
+     -0.990357,
+     0.607644
+    ],
+    [
+     2.41433,
+     2.894427,
+     0.71261,
+     -0.774479
+    ]
+   ],
+   "log_cost": [
+    7.07507909517169,
+    5.457238421152692,
+    9.19691821428419,
+    3.213608491883691,
+    3.5509604145671907,
+    13.52177600320369
+   ]
+  },
+  {
+   "potential": "mixture:s=2.5",
+   "d": 3,
+   "z": [
+    [
+     -8.3e-05,
+     -0.348656,
+     -0.104088
+    ],
+    [
+     1.659143,
+     -0.983647,
+     1.797519
+    ],
+    [
+     0.802286,
+     -2.75272,
+     -0.292107
+    ],
+    [
+     0.691787,
+     0.276696,
+     1.976752
+    ],
+    [
+     -1.095508,
+     0.677749,
+     -0.716106
+    ],
+    [
+     -0.849462,
+     -1.291185,
+     2.489242
+    ]
+   ],
+   "log_cost": [
+    3.2034989669064937,
+    6.293363737364028,
+    7.043005686266575,
+    5.138186775114222,
+    4.636015089247283,
+    8.402756981492844
+   ]
+  },
+  {
+   "potential": "periodic",
+   "d": 4,
+   "z": [
+    [
+     -0.496968,
+     1.178866,
+     2.830034,
+     -0.193415
+    ],
+    [
+     0.056141,
+     -0.856987,
+     -0.85471,
+     -0.747268
+    ],
+    [
+     1.231064,
+     -1.34276,
+     -2.80702,
+     1.279439
+    ],
+    [
+     2.280638,
+     -1.187236,
+     -0.367898,
+     2.208695
+    ],
+    [
+     1.102474,
+     1.626909,
+     0.726641,
+     1.883369
+    ],
+    [
+     -1.771066,
+     0.106699,
+     2.76498,
+     1.298854
+    ]
+   ],
+   "log_cost": [
+    9.542357285747975,
+    5.142937331850314,
+    9.837477973807745,
+    10.929627988403148,
+    6.474454404579395,
+    10.443419853209628
+   ]
+  },
+  {
+   "potential": "seven",
+   "d": 2,
+   "z": [
+    [
+     -1.128077,
+     1.347629
+    ],
+    [
+     0.907179,
+     -2.607523
+    ],
+    [
+     1.023663,
+     -0.673999
+    ],
+    [
+     0.722096,
+     -1.62775
+    ],
+    [
+     0.586747,
+     -1.974118
+    ],
+    [
+     -0.040253,
+     -0.885497
+    ]
+   ],
+   "log_cost": [
+    3.3840221153943486,
+    6.3307898027007194,
+    4.961594573426253,
+    5.362410529974385,
+    6.351166961102157,
+    5.630091893724112
+   ]
+  },
+  {
+   "potential": "seven",
+   "d": 6,
+   "z": [
+    [
+     1.748753,
+     -0.937478,
+     1.145329,
+     0.791426,
+     -1.194433,
+     1.014593
+    ],
+    [
+     1.665862,
+     3.672377,
+     -1.273983,
+     0.728893,
+     -1.177246,
+     0.914861
+    ],
+    [
+     -1.40495,
+     0.745017,
+     -0.37174,
+     1.834459,
+     1.405416,
+     1.110018
+    ],
+    [
+     1.008146,
+     -0.112085,
+     0.177369,
+     2.532185,
+     0.781045,
+     -2.2027
+    ],
+    [
+     1.15943,
+     1.524705,
+     -0.858664,
+     -0.472793,
+     0.209719,
+     0.97747
+    ],
+    [
+     -2.027499,
+     -2.432135,
+     -1.763839,
+     -1.96258,
+     0.437548,
+     -1.104821
+    ]
+   ],
+   "log_cost": [
+    11.847652320866459,
+    15.178466037822183,
+    9.999998163688897,
+    13.564748640838282,
+    10.478219358980315,
+    15.333313577190172
+   ]
+  }
+ ],
+ "references": [
+  {
+   "potential": "exponentials:sigma=0.25",
+   "d": 2,
+   "mass": 0.95,
+   "log_volume_ball": 2.9749531067402724,
+   "log_volume_opt": 2.7607454143771886,
+   "cutoff": 3.180694269440651,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.25",
+   "d": 4,
+   "mass": 0.95,
+   "log_volume_ball": 6.173090497386353,
+   "log_volume_opt": 5.721468687074139,
+   "cutoff": 4.718727359108698,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.25",
+   "d": 8,
+   "mass": 0.95,
+   "log_volume_ball": 12.432598825728869,
+   "log_volume_opt": 11.47778880591147,
+   "cutoff": 7.20171505990726,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.25",
+   "d": 16,
+   "mass": 0.95,
+   "log_volume_ball": 24.61872900941004,
+   "log_volume_opt": 22.615536715039916,
+   "cutoff": 11.378072944180392,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.25",
+   "d": 32,
+   "mass": 0.95,
+   "log_volume_ball": 48.370491163839404,
+   "log_volume_opt": 44.208717022260444,
+   "cutoff": 18.64778628332047,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.25",
+   "d": 64,
+   "mass": 0.95,
+   "log_volume_ball": 94.84345229520768,
+   "log_volume_opt": 86.27472331380065,
+   "cutoff": 31.67880478847195,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.5",
+   "d": 2,
+   "mass": 0.95,
+   "log_volume_ball": 3.194862130602506,
+   "log_volume_opt": 3.0758516150072746,
+   "cutoff": 3.435136095866663,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.5",
+   "d": 4,
+   "mass": 0.95,
+   "log_volume_ball": 6.612572286598949,
+   "log_volume_opt": 6.370518981728493,
+   "cutoff": 5.307934313717432,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.5",
+   "d": 8,
+   "mass": 0.95,
+   "log_volume_ball": 13.316832988104023,
+   "log_volume_opt": 12.820749102435549,
+   "cutoff": 8.484875809808724,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.5",
+   "d": 16,
+   "mass": 0.95,
+   "log_volume_ball": 26.4007924855051,
+   "log_volume_opt": 25.386122571049295,
+   "cutoff": 14.088650438976142,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.5",
+   "d": 32,
+   "mass": 0.95,
+   "log_volume_ball": 51.959568753449304,
+   "log_volume_opt": 49.89343661464078,
+   "cutoff": 24.272251890858335,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=0.5",
+   "d": 64,
+   "mass": 0.95,
+   "log_volume_ball": 102.06190713890162,
+   "log_volume_opt": 97.87313039564424,
+   "cutoff": 43.21674757875053,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=1",
+   "d": 2,
+   "mass": 0.95,
+   "log_volume_ball": 3.6788764568192143,
+   "log_volume_opt": 3.6409064936144127,
+   "cutoff": 3.8936268438455244,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=1",
+   "d": 4,
+   "mass": 0.95,
+   "log_volume_ball": 7.593678502970333,
+   "log_volume_opt": 7.519658512184322,
+   "cutoff": 6.356201501376621,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=1",
+   "d": 8,
+   "mass": 0.95,
+   "log_volume_ball": 15.320858010066148,
+   "log_volume_opt": 15.176171364512584,
+   "cutoff": 10.74249303691698,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=1",
+   "d": 16,
+   "mass": 0.95,
+   "log_volume_ball": 30.49481631472187,
+   "log_volume_opt": 30.211083314504208,
+   "cutoff": 18.817741051328895,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=1",
+   "d": 32,
+   "mass": 0.95,
+   "log_volume_ball": 60.2985112200607,
+   "log_volume_opt": 59.740445975797016,
+   "cutoff": 34.02477455921604,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "exponentials:sigma=1",
+   "d": 64,
+   "mass": 0.95,
+   "log_volume_ball": 118.9842997917489,
+   "log_volume_opt": 117.88336387163935,
+   "cutoff": 63.133545884205304,
+   "source": "research/results/gains/references.csv"
+  },
+  {
+   "potential": "funnel:b=0.1",
+   "d": 2,
+   "mass": 0.95,
+   "log_volume_ball": 2.937672303821094,
+   "log_volume_opt": 2.936478840538838,
+   "cutoff": 2.999040923180118,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.2",
+   "d": 2,
+   "mass": 0.95,
+   "log_volume_ball": 2.945470142362154,
+   "log_volume_opt": 2.9407208001943816,
+   "cutoff": 3.0089299137503476,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.3",
+   "d": 2,
+   "mass": 0.95,
+   "log_volume_ball": 2.95839505341497,
+   "log_volume_opt": 2.947799473327025,
+   "cutoff": 3.0252891053165376,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.4",
+   "d": 2,
+   "mass": 0.95,
+   "log_volume_ball": 2.976342471094083,
+   "log_volume_opt": 2.9577266506723365,
+   "cutoff": 3.0479404842499447,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.1",
+   "d": 4,
+   "mass": 0.95,
+   "log_volume_ball": 6.119249915309043,
+   "log_volume_opt": 6.1078741046040745,
+   "cutoff": 4.763685619768458,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.2",
+   "d": 4,
+   "mass": 0.95,
+   "log_volume_ball": 6.186473969610562,
+   "log_volume_opt": 6.142535741185988,
+   "cutoff": 4.822271255158414,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.3",
+   "d": 4,
+   "mass": 0.95,
+   "log_volume_ball": 6.293659673789688,
+   "log_volume_opt": 6.200162116241906,
+   "cutoff": 4.9171180290226655,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.4",
+   "d": 4,
+   "mass": 0.95,
+   "log_volume_ball": 6.434856414534457,
+   "log_volume_opt": 6.280381536793931,
+   "cutoff": 5.044457221275927,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.1",
+   "d": 8,
+   "mass": 0.95,
+   "log_volume_ball": 12.483715248580442,
+   "log_volume_opt": 12.418799447252459,
+   "cutoff": 7.828465360238891,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.2",
+   "d": 8,
+   "mass": 0.95,
+   "log_volume_ball": 12.801106112146428,
+   "log_volume_opt": 12.575174492390799,
+   "cutoff": 8.044359630513082,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.3",
+   "d": 8,
+   "mass": 0.95,
+   "log_volume_ball": 13.248384777189246,
+   "log_volume_opt": 12.828920475014606,
+   "cutoff": 8.378553708759142,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.4",
+   "d": 8,
+   "mass": 0.95,
+   "log_volume_ball": 13.769507649578536,
+   "log_volume_opt": 13.167560379698848,
+   "cutoff": 8.801528574915398,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.1",
+   "d": 16,
+   "mass": 0.95,
+   "log_volume_ball": 25.184224174566708,
+   "log_volume_opt": 24.900033024002823,
+   "cutoff": 13.388651532469524,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.2",
+   "d": 16,
+   "mass": 0.95,
+   "log_volume_ball": 26.229936881587705,
+   "log_volume_opt": 25.449488605428545,
+   "cutoff": 14.049828486958404,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.3",
+   "d": 16,
+   "mass": 0.95,
+   "log_volume_ball": 27.465238397451326,
+   "log_volume_opt": 26.278084000078426,
+   "cutoff": 14.992518297577359,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.4",
+   "d": 16,
+   "mass": 0.95,
+   "log_volume_ball": 28.77375345826754,
+   "log_volume_opt": 27.28307302179293,
+   "cutoff": 16.089122167318482,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.1",
+   "d": 32,
+   "mass": 0.95,
+   "log_volume_ball": 50.530183396325384,
+   "log_volume_opt": 49.58667107667314,
+   "cutoff": 23.810630787853015,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.2",
+   "d": 32,
+   "mass": 0.95,
+   "log_volume_ball": 53.14630439029333,
+   "log_volume_opt": 51.21704184841527,
+   "cutoff": 25.600131165535153,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.3",
+   "d": 32,
+   "mass": 0.95,
+   "log_volume_ball": 55.94773948626168,
+   "log_volume_opt": 53.38007384836942,
+   "cutoff": 27.879176093712005,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.4",
+   "d": 32,
+   "mass": 0.95,
+   "log_volume_ball": 58.82491804276342,
+   "log_volume_opt": 55.77007462058668,
+   "cutoff": 30.355116393977056,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.1",
+   "d": 64,
+   "mass": 0.95,
+   "log_volume_ball": 100.94156754877788,
+   "log_volume_opt": 98.56502766005171,
+   "cutoff": 43.83265526543937,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.2",
+   "d": 64,
+   "mass": 0.95,
+   "log_volume_ball": 106.69326222044559,
+   "log_volume_opt": 102.73310660567806,
+   "cutoff": 48.176914673214554,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.3",
+   "d": 64,
+   "mass": 0.95,
+   "log_volume_ball": 112.64523470796668,
+   "log_volume_opt": 107.64231201775048,
+   "cutoff": 53.1999328345361,
+   "source": "research/results/gains/funnel_ref.csv"
+  },
+  {
+   "potential": "funnel:b=0.4",
+   "d": 64,
+   "mass": 0.95,
+   "log_volume_ball": 118.68424558291902,
+   "log_volume_opt": 112.83766993965598,
+   "cutoff": 58.48563985989951,
+   "source": "research/results/gains/funnel_ref.csv"
+  }
+ ],
+ "ratios": [
+  {
+   "potential": "centre:a=2",
+   "d": 2,
+   "mass": 0.95,
+   "ball_over_opt": 1.0,
+   "source": "research/python/gaps.py, Radial"
+  },
+  {
+   "potential": "centre:a=3",
+   "d": 8,
+   "mass": 0.95,
+   "ball_over_opt": 1.5948531937420465,
+   "source": "research/python/gaps.py, Radial"
+  },
+  {
+   "potential": "centre:a=3",
+   "d": 16,
+   "mass": 0.95,
+   "ball_over_opt": 6.941142906918854,
+   "source": "research/python/gaps.py, Radial"
+  },
+  {
+   "potential": "centre:a=2.5",
+   "d": 32,
+   "mass": 0.95,
+   "ball_over_opt": 18.25652686495525,
+   "source": "research/python/gaps.py, Radial"
+  },
+  {
+   "potential": "centre:a=2",
+   "d": 64,
+   "mass": 0.95,
+   "ball_over_opt": 10.616597631772823,
+   "source": "research/python/gaps.py, Radial"
+  },
+  {
+   "potential": "centre:a=2.25",
+   "d": 64,
+   "mass": 0.95,
+   "ball_over_opt": 202.15140147284635,
+   "source": "research/python/gaps.py, Radial"
+  },
+  {
+   "potential": "centre:a=2.5",
+   "d": 64,
+   "mass": 0.95,
+   "ball_over_opt": 5003.877689605257,
+   "source": "research/python/gaps.py, Radial"
+  }
+ ],
+ "lower_bounds": [
+  {
+   "potential": "grid:p=2,L=8",
+   "d": 2,
+   "mass": 0.95,
+   "ball_over_opt_lower": 1.9985281509695916,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  },
+  {
+   "potential": "grid:p=2,L=32",
+   "d": 2,
+   "mass": 0.95,
+   "ball_over_opt_lower": 31.97645041551347,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  },
+  {
+   "potential": "grid:p=4,L=16",
+   "d": 8,
+   "mass": 0.95,
+   "ball_over_opt_lower": 38.028071322397516,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  },
+  {
+   "potential": "grid:p=4,L=32",
+   "d": 8,
+   "mass": 0.95,
+   "ball_over_opt_lower": 608.4491411583605,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  },
+  {
+   "potential": "grid:p=4,L=16",
+   "d": 32,
+   "mass": 0.95,
+   "ball_over_opt_lower": 30.126099507498004,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  },
+  {
+   "potential": "grid:p=4,L=8",
+   "d": 64,
+   "mass": 0.95,
+   "ball_over_opt_lower": 1.747821217567828,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  },
+  {
+   "potential": "grid:p=4,L=16",
+   "d": 64,
+   "mass": 0.95,
+   "ball_over_opt_lower": 27.965139481084663,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  },
+  {
+   "potential": "grid:p=4,L=32",
+   "d": 64,
+   "mass": 0.95,
+   "ball_over_opt_lower": 447.44223169735795,
+   "source": "research/python/gaps.py, Mixture.ball_lower"
+  }
+ ]
+}
