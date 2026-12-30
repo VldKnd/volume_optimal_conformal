@@ -1,0 +1,13 @@
+law,d,mass,log_volume_ball,log_volume_opt,ball_source,opt_source
+bend,2,0.95,3.1355190096876866,3.0505260412532595,"uniform sampling of the ball here, relative se 1.5e-04",research/results/optimum/controls.csv
+bend,4,0.95,6.297895698513064,6.19925563014964,"uniform sampling of the ball here, relative se 1.6e-04",research/results/optimum/controls.csv
+bend,8,0.95,12.563374595631043,12.45254961632112,"uniform sampling of the ball here, relative se 1.7e-04",research/results/optimum/controls.csv
+bend,16,0.95,24.899481803563344,24.777748186228937,"uniform sampling of the ball here, relative se 1.7e-04",research/results/optimum/controls.csv
+bend,32,0.95,49.15294737302046,49.02281669037552,"uniform sampling of the ball here, relative se 1.6e-04",research/results/optimum/controls.csv
+bend,64,0.95,96.9137515049773,96.77566974065009,"uniform sampling of the ball here, relative se 1.6e-04",research/results/optimum/controls.csv
+periodic,2,0.95,3.0862807540693096,3.016810094878263,research/results/stress.csv,research/results/stress.csv
+periodic,4,0.95,6.534307268904006,6.3379665379880885,research/results/stress.csv,research/results/stress.csv
+periodic,8,0.95,13.277457250646112,12.801242493180393,research/results/stress.csv,research/results/stress.csv
+periodic,16,0.95,26.58775230806485,25.458239663748127,research/results/stress.csv,research/results/stress.csv
+periodic,32,0.95,52.83310517447065,50.27269445679827,research/results/stress.csv,research/results/stress.csv
+periodic,64,0.95,104.6536730879567,99.02996393913709,research/results/stress.csv,research/results/stress.csv
