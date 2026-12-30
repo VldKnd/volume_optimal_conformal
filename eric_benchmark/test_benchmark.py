@@ -2,9 +2,10 @@
 
     PYTHONPATH=src python -m unittest discover -s eric_benchmark -v
 
-Nothing is trained here. ``OriginalCodeTest`` compares with the code of the
-Overleaf repository itself and is skipped when no checkout is found next to
-this repository or under ``RESEARCH_CHECKOUT``.
+Nothing is trained here: the estimators are checked on maps with a known
+answer. ``OriginalCodeTest`` compares with the code of the Overleaf repository
+itself and is skipped when no checkout is found next to this repository or
+under ``RESEARCH_CHECKOUT``.
 """
 
 import math
@@ -23,7 +24,11 @@ from laws import (  # noqa: E402
     CLUSTER_WEIGHTS, DIMENSIONS, LAW_NAMES, FixedTransport, cluster_parts,
     frozen_parameters, lambert_w, make_law
 )
-from references import reference  # noqa: E402
+from evaluate import evaluate, sample_ball  # noqa: E402
+from references import (  # noqa: E402
+    ball_radius, calibration_count, cutoff_upper_bound, cutoff_weights,
+    published_methods, reference
+)
 
 DOUBLE = torch.float64
 LOG_2PI = math.log(2.0 * math.pi)
@@ -266,6 +271,95 @@ class ReferenceTest(unittest.TestCase):
                 math.lgamma(1 + 0.5 * d)
             )
             self.assertAlmostEqual(math.log(stored.ball), log_volume, places=10)
+
+
+class CutoffTest(unittest.TestCase):
+
+    def test_nominal_weight_is_an_indicator(self):
+        rank = np.array([0.1, 0.95, 0.9500001, 0.99])
+        self.assertEqual(cutoff_weights(rank, 0.95, 0).tolist(), [1.0, 1.0, 0.0, 0.0])
+        self.assertEqual(cutoff_upper_bound(0.95, 0), 0.95)
+
+    def test_calibrated_weight_integrates_to_the_expected_coverage(self):
+        # E[w(U)] = E[Q] = k / (n + 1) for a uniform rank U.
+        for n in (4000, 64000):
+            top = cutoff_upper_bound(0.95, n)
+            rank = np.linspace(0.90, top, 400_001)
+            weight = cutoff_weights(rank, 0.95, n)
+            self.assertEqual(float(weight[0]), 1.0)
+            self.assertLess(float(weight[-1]), 1e-11)
+            step = rank[1] - rank[0]
+            integral = 0.90 + step * (weight.sum() - 0.5 * (weight[0] + weight[-1]))
+            expected = calibration_count(0.95, n) / (n + 1)
+            self.assertAlmostEqual(integral, expected, places=9)
+            self.assertAlmostEqual(
+                reference("rings", 8, 0.95, n).target_coverage, expected, places=12
+            )
+
+    def test_published_methods(self):
+        found = published_methods("clusters", 8, 0.95, 64000)
+        stored = reference("clusters", 8, 0.95, 64000)
+        self.assertAlmostEqual(
+            found["ball"], stored.calibrated_ball / stored.calibrated_minimum, places=9
+        )
+        self.assertEqual(set(found), {"ball", "80", "320", "shared", "nested"})
+
+
+class EvaluationTest(unittest.TestCase):
+    """The estimators on maps whose region is the ball itself."""
+
+    def test_ball_sample_and_its_density(self):
+        generator = torch.Generator().manual_seed(0)
+        u, log_density = sample_ball(100_000, 8, 0.95, generator, DOUBLE)
+        self.assertLessEqual(float(u.norm(dim=1).max()), ball_radius(8, 0.95))
+        # The density integrates to one: E[1 / p] is the volume of the ball,
+        # and E[phi / p] is its Gaussian mass.
+        volume = math.pi**4 * ball_radius(8, 0.95)**8 / math.gamma(5.0)
+        self.assertAlmostEqual(float(torch.exp(-log_density).mean()) / volume, 1, 2)
+        gaussian = -0.5 * (8 * LOG_2PI + u.square().sum(1))
+        self.assertAlmostEqual(float(torch.exp(gaussian - log_density).mean()), 0.95, 2)
+
+    def test_identity_map(self):
+        for name, d in (("shear", 8), ("tail", 8), ("rings", 16)):
+            rows = evaluate(
+                lambda u: u,
+                lambda z: z,
+                make_law(name, d),
+                n_forward=100_000,
+                n_inverse=50_000
+            )
+            self.assertEqual([row.n_cal for row in rows], [0, 4000, 64000])
+            for row in rows:
+                label = f"{name} d={d} n_cal={row.n_cal}"
+                self.assertAlmostEqual(row.forward.ratio, 1.0, places=12, msg=label)
+                self.assertAlmostEqual(row.inverse.ratio, 1.0, places=12, msg=label)
+                self.assertAlmostEqual(row.ours_over_min, row.ball_over_min, places=9)
+                self.assertLess(
+                    abs(row.coverage - row.target_coverage),
+                    4 * row.coverage_se,
+                    msg=label
+                )
+                # Monte Carlo volume of the ball against the stored one.
+                self.assertLess(abs(row.ball_check - 1.0), 0.05, msg=label)
+
+    def test_rotation_keeps_the_volume(self):
+        # A rotation preserves the Gaussian and every centred ball, so the
+        # region is unchanged although no point stays in place.
+        rotation = torch.linalg.qr(sample(8, 8, seed=14))[0]
+        rows = evaluate(
+            lambda u: u @ rotation,
+            lambda z: z @ rotation.T,
+            make_law("tail", 8),
+            n_forward=100_000,
+            n_inverse=50_000
+        )
+        for row in rows:
+            self.assertLess(
+                abs(row.forward.ratio - 1.0),
+                4 * row.forward.standard_error,
+                msg=f"n_cal={row.n_cal}"
+            )
+            self.assertAlmostEqual(row.inverse.ratio, 1.0, places=12)
 
 
 @unittest.skipUnless(
