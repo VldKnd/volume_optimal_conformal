@@ -6,8 +6,9 @@ written for this repository. Each law is an exact invertible map `T` applied to
 `N(0, I_d)`. Nothing is fitted, a response is `y = T(z)`, and the minimum
 volume is known.
 
-Only the laws and their checks are here. No rearrangement is trained or
-evaluated in this folder yet.
+`run.py` trains the Gaussian-preserving rearrangement of this repository on a
+law and measures the region at 95%. `grid.sh` runs the comparison of training
+levels and training criteria described below.
 
 ## Contents
 
@@ -17,7 +18,13 @@ evaluated in this folder yet.
 | `transports.npz` | Frozen rotations and cluster parameters of `dense` and `clusters`, and eight check points per law and dimension. Unchanged copy of `research/results/transfer/transports.npz`. |
 | `references.py` | Reads the ball and minimum volumes (`reference`). |
 | `reference_values.csv` | Those volumes at 80, 90 and 95%, nominal and averaged over the calibration cutoff for 4,000 and 64,000 points. Unchanged copy of `research/results/transfer/references.csv`. |
-| `test_benchmark.py` | 19 unit tests of the laws, the draws and the stored volumes. |
+| `published_methods.csv` | Volumes of the two flows and the two shell maps of the Overleaf code. Unchanged copy of `research/results/transfer/comparison.csv`. |
+| `evaluate.py` | Coverage and volume of a region `T(S(B))`, at the nominal cutoff and averaged over the calibration cutoff, by two independent estimators. |
+| `criteria.py` | `CriterionTrainer`: the trainer of the repository with a choice of criterion and of fixed training levels. |
+| `run.py` | Trains one rearrangement per law, dimension and seed, and appends one row per cutoff. |
+| `grid.sh` | Runs the comparison below in parallel and writes the table. |
+| `report.py` | Prints the rows next to the methods of the Overleaf code. |
+| `test_benchmark.py` | 33 unit tests of the laws, the draws, the stored volumes, the estimators and the criteria. |
 
 ## The laws
 
@@ -51,13 +58,123 @@ volumes = reference("clusters", 8, mass=0.95)           # .ball, .minimum, ...
 `decode`, `log_det` and `log_cost` are differentiable to first order in `z`;
 `encode` is the inverse, for evaluation.
 
+## Comparison of training levels and criteria
+
+The comparison asked for by Eric keeps the field and the budget fixed and
+changes two things.
+
+| Choice | Value | Meaning |
+|---|---|---|
+| Levels | `only95` | every point of a step is drawn in the ball of mass 0.95 |
+| | `levels3` | a third of the points at each of 0.5, 0.8 and 0.95, the levels of `NeuralFlow.fit` in `research/python/transfer/suite.py` |
+| | `all` | six masses per step, uniform on (0, 1), a sixth of the points each |
+| Criterion | `mean` | mean of `log \|det D(T o S)(u)\|`, the loss of this repository. It equals the mean of the log costs `log c_T(S u)` up to a term that does not depend on `S`. |
+| | `logvolume` | `log m + log mean exp(log c_T(S u))` over the points of a level, averaged over the levels of the step. This is the objective `"log"` of `research/python/flow.py`. |
+
+Points are standard Gaussian restricted to the ball of their level, as in both
+code bases. Common settings: sparse band field (one potential per pair of
+adjacent coordinates), two hidden layers of 32 `tanh` units, AdamW at `5e-3`
+with a cosine schedule, 1,000 steps of 480 points (480,000 trajectories), 20
+RK4 steps in training and 80 in evaluation, double precision, one thread.
+Evaluation uses 200,000 forward and 100,000 inverse points.
+
+```bash
+# clusters and dense, dimensions 8 and 16, seeds 0 to 3: 96 fits
+nohup bash eric_benchmark/grid.sh > grid.log 2>&1 &
+bash eric_benchmark/grid.sh status        # table of the fits that are finished
+
+# later: the other laws and dimensions
+DIMS="8 16" LAWS="rings tail shear" bash eric_benchmark/grid.sh
+DIMS="32 64" LAWS="clusters dense rings tail shear" bash eric_benchmark/grid.sh
+```
+
+Results go to `results/comparison/`: one CSV file per fit in `runs/`, the
+merged `rearrangement.csv`, the table `summary.md`, the flow weights in
+`flows/`, the exact command of every fit in `commands.txt`, and the commit,
+package versions and settings in `environment.txt`. A second call skips the
+fits that are finished. `SEEDS`, `SCHEMES`, `CRITERIA`, `POINTS`, `JOBS` and
+`NAME` are read from the environment (see the head of `grid.sh`).
+
+One fit takes about 11 minutes of training and 13 of evaluation in dimension 8,
+and 19 and 23 in dimension 16, on one core (measured on short runs), and needs
+1.3 and 1.8 GB. Dimensions 32 and 64 were not timed.
+
+Columns of a row: `coverage` is the Gaussian mass of the region (the effective
+coverage; `target_coverage` is its nominal value), `ours_over_min` is `V / V*`,
+`ball_over_ours` and `recovered_pct` are the gain over the ball, and `n_cal` is
+0 for the nominal cutoff and the calibration size otherwise.
+
+## First results: all levels pooled, one seed
+
+Run on 30 December 2026 with the defaults of `run.py`, which are the settings
+of `research_benchmark/`: criterion `mean`, one coverage level per group drawn
+uniformly on `(0, 1)`, 12 epochs over 10,000 groups of four points (480,000
+trajectories). A step holds `1024 // d` groups: 512 points and 948 steps in
+dimension 8, 256 points and 1,884 steps in dimension 16. This is not the
+`all` scheme of the comparison above, which has six levels per step.
+
+```bash
+PYTHONPATH=src python eric_benchmark/run.py --dims 8 16 \
+    --n-forward 100000 --n-inverse 50000 --save-flows eric_benchmark/results/flows
+```
+
+`results/rearrangement.csv` has every row, `results/summary.md` the full table
+and `results/flows/` the ten trained flows. Volumes are divided by the minimum,
+so 1 is optimal. The columns of the Overleaf code are means of four seeds after
+calibration with 64,000 points.
+
+| Law | d | Ball | Ours, nominal | Ours, n = 64,000 | Recovered %, nominal | Their flows, fixed / variable | 320 shells |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `dense` | 8 | 3.78 | 1.76 ± 0.02 | 1.82 ± 0.03 | 72.5 ± 0.9 | 2.35 / 2.38 | 1.06 |
+| `clusters` | 8 | 2.22 | 2.19 ± 0.04 | 2.25 ± 0.05 | 2.8 ± 3.4 | 2.45 / 2.56 | 1.02 |
+| `rings` | 8 | 1.35 | 1.48 ± 0.02 | 1.45 ± 0.02 | -37.7 ± 5.4 | 1.36 / 1.36 | 1.00 |
+| `tail` | 8 | 1.43 | 1.11 ± 0.01 | 1.11 ± 0.01 | 73.9 ± 1.4 | 1.36 / 1.36 | 1.01 |
+| `shear` | 8 | 1.00 | 1.000 | 1.000 | n/a | 1.02 / 1.01 | 1.00 |
+| `dense` | 16 | 3.78 | 1.87 ± 0.03 | 1.86 ± 0.03 | 68.9 ± 1.0 | 2.63 / 2.70 | 1.07 |
+| `clusters` | 16 | 3.48 | 7.0 ± 0.9 | 6.9 ± 0.6 | -143 ± 37 | 3.58 / 3.47 | 1.04 |
+| `rings` | 16 | 1.41 | 2.24 ± 0.09 | 2.40 ± 0.18 | -199 ± 21 | 1.42 / 1.42 | 1.00 |
+| `tail` | 16 | 1.50 | 1.19 ± 0.01 | 1.19 ± 0.01 | 62.2 ± 1.2 | 1.50 / 1.48 | 1.02 |
+| `shear` | 16 | 1.00 | 1.000 | 1.000 | n/a | 1.01 / 1.00 | 1.00 |
+
+The error is one Monte Carlo standard error of the evaluation at the fixed
+fit. It is not a spread over seeds.
+
+- **`dense` and `tail`.** The rearrangement closes 62 to 74% of the gap between
+  the ball and the minimum. It is below both flows of the Overleaf code in
+  every case and above the 320-shell map.
+- **`clusters`.** In dimension 8 it stays at the ball. In dimension 16 its
+  region has twice the volume of the ball. Twenty further evaluations of that
+  fit (`results/clusters_d16_reevaluation.csv`, 448,000 points for each
+  estimator) give 1.99 ± 0.10 ball volumes forward and 2.26 ± 0.27 inverse.
+- **`rings`.** It is worse than the ball: 1.10 ball volumes in dimension 8 and
+  1.58 in dimension 16.
+- **`shear`.** The flow stays at the ball, which is optimal.
+- **Coverage.** Between 94.91 and 95.10% in the ten fits, with a standard
+  error of 0.10.
+- **Calibration.** The calibrated ratios agree with the nominal ones within
+  two standard errors. The two use separate evaluation points.
+
+Limits of these runs:
+
+- One seed, and one training setting. Training at 95% only and the
+  `logvolume` criterion are the subject of the comparison above.
+- 100,000 forward and 50,000 inverse points per cutoff. When the fit is poor
+  the volume is dominated by rare points: at the nominal cutoff the forward
+  effective sample size is 59 for `clusters` and 978 for `rings` in dimension
+  16, and above 4,900 elsewhere. On `clusters` in dimension 16 the inverse estimate of the first
+  evaluation, 1.40 ± 0.09 ball volumes, was too low for this reason.
+- Dimension 16 uses half the points per step of dimension 8 and twice the steps.
+- The fits ran in a cloud workspace with Python 3.13 and PyTorch 2.16, one
+  core per fit. The flows of the Overleaf code were trained with a much
+  smaller budget, 15,360 trajectories.
+
 ## Checks
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s eric_benchmark -v
 ```
 
-About ten seconds on two cores.
+About 80 seconds on one core.
 
 - **Frozen points.** On the eight stored points of each of the 20 decoders,
   `decode`, `encode` and `log_cost` reproduce the stored values within `2e-14`.

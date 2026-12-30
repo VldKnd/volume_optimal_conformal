@@ -15,6 +15,18 @@ Overleaf code.
 The settings are those of ``research_benchmark/run.py``, except the batch
 size, which defaults to ``1024 // d`` covariates so that the memory of a step
 does not grow with the dimension.
+
+``--criterion`` and ``--levels`` set what is minimised and at which coverage
+levels (see ``criteria.py``). A step holds ``--batch-size`` groups of
+``--mc-samples`` points, and each group has one level:
+
+    # 95% only, logarithm of the estimated volume, 1,000 steps of 480 points
+    PYTHONPATH=src python eric_benchmark/run.py --laws clusters --dims 8 \\
+        --criterion logvolume --levels 0.95 --epochs 10 --conditions 100 \\
+        --batch-size 1 --mc-samples 480 --tag only95_logvolume
+
+``grid.sh`` runs the comparison of the two criteria and of the training levels
+with a common budget.
 """
 
 from __future__ import annotations
@@ -30,8 +42,8 @@ from torch.utils.data import DataLoader, TensorDataset
 from configs.predictors.rearranged_transport import RearrangedTransportPredictorConfig
 from configs.trainers.rearranged_transport import RearrangedTransportTrainerConfig
 from predictors.rearranged_transport import RearrangedTransportPredictor
-from trainers.rearranged_transport import RearrangedTransportTrainer
 
+from criteria import CRITERIA, CriterionTrainer
 from evaluate import evaluate
 from laws import LAW_NAMES, FixedTransport, make_law
 
@@ -63,6 +75,21 @@ def build_parser() -> argparse.ArgumentParser:
         metavar=("LOW", "HIGH"),
         help="training coverage levels, uniform on this interval"
     )
+    parser.add_argument(
+        "--levels",
+        nargs="+",
+        type=float,
+        default=None,
+        help="fixed training coverage levels, given to the groups of every step "
+        "in turn; replaces --mass-range"
+    )
+    parser.add_argument(
+        "--criterion",
+        choices=CRITERIA,
+        default="mean",
+        help="mean of the log costs, or logarithm of the estimated volume of "
+        "each group"
+    )
     parser.add_argument("--epochs", type=int, default=12)
     parser.add_argument(
         "--conditions",
@@ -76,7 +103,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="conditions per step; 0 means 1024 // d"
     )
-    parser.add_argument("--mc-samples", type=int, default=4)
+    parser.add_argument(
+        "--mc-samples", type=int, default=4, help="points per condition (group)"
+    )
     parser.add_argument("--learning-rate", type=float, default=5e-3)
     parser.add_argument("--hidden", type=int, default=32)
     parser.add_argument("--layers", type=int, default=2)
@@ -151,17 +180,33 @@ def build(law_name: str, d: int, seed: int, args: argparse.Namespace):
     )
 
 
+def check_levels(d: int, args: argparse.Namespace) -> None:
+    """Every step must hold each fixed level the same number of times."""
+    if args.levels is None:
+        return
+    size, count = batch_size(d, args), len(args.levels)
+    if size % count or args.conditions % size:
+        raise SystemExit(
+            f"With --levels, --batch-size ({size}) must be a multiple of the "
+            f"number of levels ({count}) and --conditions ({args.conditions}) a "
+            "multiple of --batch-size."
+        )
+
+
 def train(law_name: str, d: int, seed: int, args: argparse.Namespace):
-    """Return the trained predictor and its training time in seconds."""
+    """Return the trained predictor, its training time and its epoch losses."""
+    check_levels(d, args)
     predictor = build(law_name, d, seed, args)
-    trainer = RearrangedTransportTrainer(
+    trainer = CriterionTrainer(
         RearrangedTransportTrainerConfig(
             epochs=args.epochs,
             mc_samples_per_x=args.mc_samples,
             coverage_mass_range=tuple(args.mass_range),
             learning_rate=args.learning_rate,
             verbose=False,
-        )
+        ),
+        criterion=args.criterion,
+        levels=args.levels,
     )
     # The laws do not depend on a covariate: the loader only sets the batch
     # size and the number of optimisation steps.
@@ -171,16 +216,18 @@ def train(law_name: str, d: int, seed: int, args: argparse.Namespace):
     )
     start = time.perf_counter()
     trainer.fit(predictor, loader)
-    return predictor, time.perf_counter() - start
+    losses = [epoch["loss"] for epoch in trainer.training_history]
+    return predictor, time.perf_counter() - start, losses
 
 
 def run(law_name: str, d: int, seed: int, args: argparse.Namespace) -> list[dict]:
     """Train once, then return one row per evaluated cutoff."""
     name = flow_file(law_name, d, seed, args.tag)
     if args.load_flows is None:
-        predictor, seconds = train(law_name, d, seed, args)
+        predictor, seconds, losses = train(law_name, d, seed, args)
     else:
         predictor, seconds = build(law_name, d, seed, args), float("nan")
+        losses = [float("nan")]
         predictor.rearrangement_flow.load_state_dict(
             torch.load(args.load_flows / name, weights_only=True)
         )
@@ -207,17 +254,23 @@ def run(law_name: str, d: int, seed: int, args: argparse.Namespace) -> list[dict
     evaluation_seconds = time.perf_counter() - start
     parameters = sum(p.numel() for p in predictor.rearrangement_flow.parameters())
     size = batch_size(d, args)
+    levels = args.levels or args.mass_range
     rows = []
     for evaluation in evaluations:
         row = {"law": law_name, "d": d, "seed": seed, "tag": args.tag}
         row.update(evaluation.as_row())
         row.update(
             {
-                "train_low": args.mass_range[0],
-                "train_high": args.mass_range[1],
+                "criterion": args.criterion,
+                "train_levels": " ".join(f"{level:g}" for level in args.levels or ()),
+                "train_low": min(levels),
+                "train_high": max(levels),
+                "loss_first_epoch": losses[0],
+                "loss_last_epoch": losses[-1],
                 "parameters": parameters,
                 "optimiser_steps": args.epochs * -(-args.conditions // size),
                 "samples_per_step": size * args.mc_samples,
+                "groups_per_step": size,
                 "hidden": args.hidden,
                 "layers": args.layers,
                 "field": args.field,

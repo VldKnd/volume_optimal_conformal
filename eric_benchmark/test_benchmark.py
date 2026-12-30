@@ -24,6 +24,7 @@ from laws import (  # noqa: E402
     CLUSTER_WEIGHTS, DIMENSIONS, LAW_NAMES, FixedTransport, cluster_parts,
     frozen_parameters, lambert_w, make_law
 )
+from criteria import CriterionTrainer  # noqa: E402
 from evaluate import evaluate, sample_ball  # noqa: E402
 from references import (  # noqa: E402
     ball_radius, calibration_count, cutoff_upper_bound, cutoff_weights,
@@ -360,6 +361,155 @@ class EvaluationTest(unittest.TestCase):
                 msg=f"n_cal={row.n_cal}"
             )
             self.assertAlmostEqual(row.inverse.ratio, 1.0, places=12)
+
+
+class CriterionTest(unittest.TestCase):
+    """The two training criteria and the fixed training levels of ``criteria.py``."""
+
+    @staticmethod
+    def setting(name, d, n, criterion="mean", levels=None):
+        from configs.trainers.rearranged_transport import (
+            RearrangedTransportTrainerConfig
+        )
+        from run import build, build_parser
+        predictor = build(name, d, 0, build_parser().parse_args([]))
+        trainer = CriterionTrainer(
+            RearrangedTransportTrainerConfig(
+                epochs=1, mc_samples_per_x=n, verbose=False
+            ),
+            criterion=criterion,
+            levels=levels,
+        )
+        return predictor, trainer
+
+    @staticmethod
+    def points(predictor, trainer, groups, n, seed=1):
+        torch.manual_seed(seed)
+        masses = trainer._sample_coverage_masses(
+            predictor=predictor, batch_size=groups
+        ).repeat_interleave(n)
+        radii = trainer._ball_radii(masses, predictor.y_dim)
+        u = trainer._sample_training_points(
+            len(masses), predictor.y_dim, masses, radii, predictor.device,
+            predictor.dtype
+        )
+        return torch.zeros(len(u), 1, dtype=u.dtype), u, masses
+
+    def test_fixed_levels_are_dealt_in_turn(self):
+        predictor, trainer = self.setting("shear", 8, 4, levels=(0.5, 0.8, 0.95))
+        masses = trainer._sample_coverage_masses(predictor=predictor, batch_size=6)
+        self.assertEqual(masses.tolist(), [0.5, 0.8, 0.95, 0.5, 0.8, 0.95])
+        self.assertEqual(masses.dtype, DOUBLE)
+        _, u, repeated = self.points(predictor, trainer, 3, 2000)
+        radii = torch.tensor([ball_radius(8, m) for m in (0.5, 0.8, 0.95)])
+        norms = u.norm(dim=1).reshape(3, 2000)
+        self.assertTrue(bool((norms.max(dim=1).values <= radii).all()))
+        # Points of a group are Gaussian in its ball: half lie in the ball of
+        # half its mass.
+        inner = torch.tensor([ball_radius(8, m / 2) for m in (0.5, 0.8, 0.95)])
+        share = (norms <= inner[:, None]).double().mean(dim=1)
+        self.assertLess(float((share - 0.5).abs().max()), 0.05)
+
+    def test_levels_are_drawn_on_the_range_without_fixed_levels(self):
+        predictor, trainer = self.setting("shear", 8, 4)
+        torch.manual_seed(0)
+        masses = trainer._sample_coverage_masses(
+            predictor=predictor, batch_size=2000, coverage_mass_range=(0.9, 1.0)
+        )
+        self.assertGreaterEqual(float(masses.min()), 0.9)
+        self.assertLess(float(masses.max()), 1.0)
+        self.assertGreater(float(masses.std()), 0.02)
+
+    def test_invalid_settings_are_refused(self):
+        with self.assertRaises(ValueError):
+            self.setting("shear", 8, 4, criterion="volume")
+        with self.assertRaises(ValueError):
+            self.setting("shear", 8, 4, levels=(0.5, 1.0))
+
+    def test_mean_is_the_loss_of_the_repository(self):
+        from trainers.rearranged_transport import RearrangedTransportTrainer
+        predictor, trainer = self.setting("tail", 8, 50, levels=(0.5, 0.95))
+        x, u, masses = self.points(predictor, trainer, 4, 50)
+        with torch.no_grad():
+            found = trainer._estimate_sampled_coverage_training_losses(
+                predictor, x, u, masses, 50
+            )
+            expected = RearrangedTransportTrainer(
+                trainer.config
+            )._estimate_sampled_coverage_training_losses(predictor, x, u, masses, 50)
+        self.assertEqual(found.shape, (4, ))
+        self.assertTrue(torch.equal(found, expected))
+
+    def test_logvolume_is_the_log_volume_of_the_ball_before_training(self):
+        # The flow starts at the identity, so the estimate is that of T(B_m).
+        n = 20_000
+        predictor, trainer = self.setting(
+            "tail", 8, n, criterion="logvolume", levels=(0.8, 0.95)
+        )
+        x, u, masses = self.points(predictor, trainer, 2, n)
+        with torch.no_grad():
+            self.assertTrue(
+                torch.equal(predictor.rearrangement_pushforward(x[:8], u[:8]), u[:8])
+            )
+            found = trainer._estimate_sampled_coverage_training_losses(
+                predictor, x, u, masses, n
+            )
+        for value, mass in zip(found.tolist(), (0.8, 0.95)):
+            expected = math.log(reference("tail", 8, mass).ball)
+            self.assertLess(abs(value - expected), 0.05, msg=f"mass {mass}")
+
+    def test_logvolume_is_the_objective_of_the_original_flow(self):
+        # log m + log mean exp(log c(S u)), as in NeuralFlow.fit(objective="log").
+        predictor, trainer = self.setting(
+            "clusters", 8, 64, criterion="logvolume", levels=(0.5, 0.8, 0.95)
+        )
+        x, u, masses = self.points(predictor, trainer, 3, 64)
+        law = predictor.transport_predictor.law
+        with torch.no_grad():
+            found = trainer._estimate_sampled_coverage_training_losses(
+                predictor, x, u, masses, 64
+            )
+            cost = law.log_cost(predictor.rearrangement_pushforward(x, u))
+        expected = torch.log(torch.tensor([0.5, 0.8, 0.95], dtype=DOUBLE)) + (
+            torch.logsumexp(cost.reshape(3, 64), dim=1) - math.log(64)
+        )
+        self.assertLess(float((found - expected).abs().max()), 1e-10)
+
+    def test_short_runs(self):
+        from run import build_parser, run
+        common = [
+            "--epochs", "1", "--n-forward", "2000", "--n-inverse", "1000",
+            "--eval-steps", "20", "--train-steps", "4"
+        ]
+        settings = {
+            "mean": ["--levels", "0.95", "--conditions", "4", "--batch-size", "1"],
+            "logvolume": [
+                "--levels", "0.5", "0.8", "0.95", "--conditions", "6",
+                "--batch-size", "3"
+            ],
+        }
+        for criterion, options in settings.items():
+            args = build_parser().parse_args(
+                common + options + ["--criterion", criterion, "--mc-samples", "32"]
+            )
+            rows = run("tail", 8, 0, args)
+            self.assertEqual([row["n_cal"] for row in rows], [0, 4000, 64000])
+            for row in rows:
+                self.assertEqual(row["criterion"], criterion)
+                self.assertEqual(row["train_high"], 0.95)
+                self.assertEqual(row["samples_per_step"], 32 * row["groups_per_step"])
+                for key in ("coverage", "ours_over_min", "loss_last_epoch"):
+                    self.assertTrue(math.isfinite(row[key]), msg=f"{criterion} {key}")
+        self.assertEqual(rows[0]["train_levels"], "0.5 0.8 0.95")
+        self.assertEqual(rows[0]["optimiser_steps"], 2)
+
+    def test_unbalanced_levels_are_refused(self):
+        from run import build_parser, check_levels
+        args = build_parser().parse_args(
+            ["--levels", "0.5", "0.8", "0.95", "--batch-size", "4"]
+        )
+        with self.assertRaises(SystemExit):
+            check_levels(8, args)
 
 
 @unittest.skipUnless(
