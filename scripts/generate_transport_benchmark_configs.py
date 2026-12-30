@@ -23,6 +23,14 @@ CONFIGURATION_ROOT = REPOSITORY_ROOT / "benchmark/configurations"
 SUITE = "transport_benchmark"
 SEEDS = range(5)
 
+# Results, W&B groups and checkpoints share the SUITE prefix; the YAML files
+# are kept in one configuration directory per model family.
+CONFIGURATION_SUITE_OF_FAMILY = {
+    "neural_ot": f"{SUITE}_ot",
+    "realnvp": f"{SUITE}_nf",
+    "flow_matching": f"{SUITE}_fm",
+}
+
 NEURAL_OT_L2 = "neural_ot_l2"
 REALNVP_L2 = "realnvp_l2"
 FLOW_MATCHING_L2 = "flow_matching_l2"
@@ -50,6 +58,38 @@ BASE_METHOD_OF = {
 NEURAL_OT_FAMILY = frozenset({NEURAL_OT_L2, NEURAL_OT_REARRANGED_L2})
 REALNVP_FAMILY = frozenset({REALNVP_L2, REALNVP_REARRANGED_L2})
 FLOW_MATCHING_FAMILY = frozenset({FLOW_MATCHING_L2, FLOW_MATCHING_REARRANGED_L2})
+
+# Monte Carlo volume batch for flow matching. Its log-determinant is an ODE
+# solve, so a call is overhead-bound below a few thousand points; with 1000
+# samples per covariate, 4096 packs four covariates into each call instead
+# of one (profiling/flow_matching_evaluation/FINDINGS.md).
+VOLUME_BATCH_SIZE = 1_024
+FLOW_MATCHING_VOLUME_BATCH_SIZE = 4_096
+
+# Fixed-step RK4 count of the flow matching predictor (pushforward, pullback
+# and log-determinant). On the fully trained fields 20 steps reproduce the
+# 100-step log-mean Jacobian over the calibrated ball to 1e-6 nats per
+# dimension at a fifth of the cost (profiling/flow_matching_evaluation).
+FLOW_MATCHING_ODE_STEPS = 20
+
+
+def family_of(method: str) -> str:
+    if method in NEURAL_OT_FAMILY:
+        return "neural_ot"
+    if method in REALNVP_FAMILY:
+        return "realnvp"
+    if method in FLOW_MATCHING_FAMILY:
+        return "flow_matching"
+    raise ValueError(f"Unsupported method: {method!r}.")
+
+
+def configuration_directory(dataset: str, method: str) -> Path:
+    """Directory holding the YAML files of one dataset and method."""
+    return (
+        CONFIGURATION_ROOT / CONFIGURATION_SUITE_OF_FAMILY[family_of(method)] /
+        dataset / method
+    )
+
 
 DATASETS: dict[str, dict[str, Any]] = {
     "bio": {
@@ -83,10 +123,11 @@ DATASETS: dict[str, dict[str, Any]] = {
 # RealNVP: the per-dataset recipe from the two-seed CPU pilots
 # (profiling/realnvp_diagnostics/FINDINGS.md, pilot_summary.md). Target noise
 # is in units of each target's standard deviation, covariate noise in
-# standardised covariate units; "x_only" conditions every coupling's
-# log-scale on the covariates alone so the log-determinant is constant over
-# the latent ball. Batch 512 replaces 4096 wherever the pilots showed the
-# 4096 fits to be under-trained (bio, blog, qm9, onp).
+# standardised covariate units. Every dataset keeps the standard "x_and_u"
+# coupling so that the rearrangements have a latent-dependent Jacobian to
+# work with; "x_only" is available but not used. Batch 512 replaces 4096
+# wherever the pilots showed the 4096 fits to be under-trained (bio, blog,
+# qm9, onp).
 REALNVP_SETTINGS: dict[str, dict[str, Any]] = {
     # bio: batch 512 + target noise 0.1 gives 4.355 (two seeds) against
     # 4.47 for the retrained benchmark setting; covariate noise and the
@@ -118,27 +159,25 @@ REALNVP_SETTINGS: dict[str, dict[str, Any]] = {
         "predictor": {},
         "trainer": {},
     },
-    # scm20d: x-only scale with both noises, 5.73 on three seeds against
-    # 6.84 (neural OT 5.84).
+    # scm20d: target noise 0.1 on the standard coupling, 5.92 on three seeds
+    # against 6.84 (neural OT 5.82). The x-only scale would reach 5.73 but
+    # makes the base log-determinant constant in the latent, which leaves
+    # the rearrangement nothing to learn (profiling/rearrangement_diagnostics).
     "scm20d": {
         "train_batch_size": 256,
-        "predictor": {
-            "scale_conditioning": "x_only"
-        },
+        "predictor": {},
         "trainer": {
-            "covariate_noise_std": 0.2,
             "target_noise_std": 0.1
         },
     },
-    # onp: batch 512 with the x-only scale and both noises, 0.970 and 0.974
-    # on two seeds against 1.04 to 1.16 for batch 512 alone (neural OT 1.04).
+    # onp: batch 512 with target noise 0.1 on the standard coupling, 1.024 on
+    # seed 0 against 1.04 to 1.16 for batch 512 alone (neural OT 1.04). The
+    # x-only scale with both noises reaches 0.977 on three seeds but, as on
+    # scm20d, leaves the rearrangement nothing to learn.
     "onp": {
         "train_batch_size": 512,
-        "predictor": {
-            "scale_conditioning": "x_only"
-        },
+        "predictor": {},
         "trainer": {
-            "covariate_noise_std": 0.2,
             "target_noise_std": 0.1
         },
     },
@@ -181,8 +220,9 @@ NEURAL_OT_SETTINGS: dict[str, dict[str, Any]] = {
     },
 }
 
-# Flow matching: predictor defaults (128 x 3 vector field, 100 RK4 steps,
-# exact divergence) with the RealNVP batch size of each dataset.
+# Flow matching: the default 128 x 3 vector field with the exact divergence,
+# 20 RK4 steps (FLOW_MATCHING_ODE_STEPS) and the RealNVP batch size of each
+# dataset.
 FLOW_MATCHING_SETTINGS: dict[str, dict[str, Any]] = {
     dataset: {
         "train_batch_size": settings["train_batch_size"]
@@ -324,7 +364,7 @@ def _flow_matching_predictor(spec: dict[str, Any], seed: int) -> dict[str, Any]:
         "y_dim": spec["y_dim"],
         "hidden_dim": 128,
         "num_hidden_layers": 3,
-        "ode_steps": 100,
+        "ode_steps": FLOW_MATCHING_ODE_STEPS,
         "use_hutchinson_trace_estimator": False,
         "seed": seed,
         "device": "cuda",
@@ -366,7 +406,7 @@ def _rearrangement_config(spec: dict[str, Any], seed: int) -> dict[str, Any]:
         "type": "rearranged_transport",
         "x_dim": spec["x_dim"],
         "y_dim": spec["y_dim"],
-        "hidden_dimension": 256,
+        "hidden_dimension": 8,
         "number_of_hidden_layers": 1,
         "time_dependent": True,
         "vector_field_implementation": "sparse",
@@ -398,16 +438,41 @@ def flow_matching_log_det_options(y_dim: int) -> dict[str, Any]:
     return options
 
 
+# Interval the rearrangement trainer draws its coverage masses from. The
+# RealNVP rearrangement trains at the evaluated 0.9 level only (12 Nov 2026):
+# on ONP the targets of small masses split the latent ball between several
+# modes of the base and the field sharpened until dopri5 ran out of memory,
+# see profiling/rearrangement_diagnostics/FINDINGS.md. The other families keep
+# the default, uniform over all levels.
+REARRANGEMENT_COVERAGE_MASS_RANGE: dict[str, tuple[float, float]] = {
+    REALNVP_REARRANGED_L2: (0.85, 0.95),
+    FLOW_MATCHING_REARRANGED_L2: (0.85, 0.95),
+}
+DEFAULT_COVERAGE_MASS_RANGE = (0.0, 1.0)
+
+
 def _rearrangement_trainer_config(method: str, spec: dict[str, Any]) -> dict[str, Any]:
     trainer = {
-        "epochs": 100,
-        "mc_samples_per_x": 32,
-        "train_transport_map": False,
-        "learning_rate": 0.001,
-        "weight_decay": 0.0001,
-        "grad_clip_norm": 1.0,
-        "use_cosine_scheduler": True,
-        "verbose": True,
+        "epochs":
+        100,
+        "mc_samples_per_x":
+        32,
+        "train_transport_map":
+        False,
+        "coverage_mass_range":
+        list(
+            REARRANGEMENT_COVERAGE_MASS_RANGE.get(method, DEFAULT_COVERAGE_MASS_RANGE)
+        ),
+        "learning_rate":
+        0.001,
+        "weight_decay":
+        0.0001,
+        "grad_clip_norm":
+        1.0,
+        "use_cosine_scheduler":
+        True,
+        "verbose":
+        True,
     }
     if method == FLOW_MATCHING_REARRANGED_L2:
         trainer["transport_log_det_options"] = flow_matching_log_det_options(
@@ -416,18 +481,26 @@ def _rearrangement_trainer_config(method: str, spec: dict[str, Any]) -> dict[str
     return trainer
 
 
-def _conformal_config(seed: int) -> dict[str, Any]:
+def _conformal_config(method: str, seed: int) -> dict[str, Any]:
     return {
-        "type": "transport_based",
-        "coverage_mass": 0.9,
+        "type":
+        "transport_based",
+        "coverage_mass":
+        0.9,
         "calibrator": {
             "type": "norm",
             "p": 2.0
         },
-        "volume_mc_samples": 1_000,
-        "volume_batch_size": 1_024,
-        "volume_n_neighbors": 100,
-        "volume_seed": seed,
+        "volume_mc_samples":
+        1_000,
+        "volume_batch_size": (
+            FLOW_MATCHING_VOLUME_BATCH_SIZE
+            if method in FLOW_MATCHING_FAMILY else VOLUME_BATCH_SIZE
+        ),
+        "volume_n_neighbors":
+        100,
+        "volume_seed":
+        seed,
     }
 
 
@@ -494,7 +567,7 @@ def make_config(*, dataset: str, method: str, seed: int) -> dict[str, Any]:
         )
 
     config.update(
-        conformal_config=_conformal_config(seed),
+        conformal_config=_conformal_config(method, seed),
         train_batch_size=_train_batch_size(dataset, method),
         **(
             {
@@ -522,7 +595,7 @@ def main() -> None:
     count = 0
     for dataset in datasets:
         for method in METHODS:
-            directory = CONFIGURATION_ROOT / SUITE / dataset / method
+            directory = configuration_directory(dataset, method)
             directory.mkdir(parents=True, exist_ok=True)
             for seed in SEEDS:
                 path = directory / f"seed_{seed:02d}.yaml"
