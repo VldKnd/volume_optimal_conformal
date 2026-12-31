@@ -478,6 +478,7 @@ def main() -> None:
         if different:
             raise SystemExit(f"{different} tasks do not have the archived row counts.")
         return
+    failures = 0
     for task in args.tasks:
         data = None
         for fit_seed in args.fit_seeds:
@@ -499,7 +500,14 @@ def main() -> None:
                                 f"{'as' if fit.in_archive else 'NOT as'} archived",
                                 flush=True,
                             )
-                        rows = fit.flow(scheme, criterion, seed)
+                        try:
+                            rows = fit.flow(scheme, criterion, seed)
+                        except ArithmeticError as error:
+                            # A diverged training or an unstable integral: keep
+                            # going with the other flows of this transport.
+                            failures += 1
+                            print(f"FAILED {name}: {error}", flush=True)
+                            continue
                         write(args.out / f"{name}.csv", rows)
                         last = rows[-1]
                         print(
@@ -512,6 +520,8 @@ def main() -> None:
                             f" evaluation {last['evaluation_seconds']:.0f}s",
                             flush=True,
                         )
+    if failures:
+        raise SystemExit(f"{failures} flows failed; the others are written.")
 
 
 if __name__ == "__main__":
